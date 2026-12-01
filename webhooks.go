@@ -6,8 +6,9 @@ import (
 )
 
 // CreateWebhookRequest is the request object for Webhooks.Create. Events are
-// email.sent, email.delivered, email.bounced, email.complained, email.opened,
-// email.clicked, email.failed, email.suppressed and email.received; pass
+// email.sent, email.delivered, email.delivery_delayed, email.bounced,
+// email.complained, email.opened, email.clicked, email.failed, email.suppressed,
+// email.received, contact.unsubscribed and account.reputation_changed; pass
 // Events []string{"*"} to subscribe to every event.
 type CreateWebhookRequest struct {
 	Url    string   `json:"url"`

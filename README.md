@@ -403,8 +403,9 @@ client.Webhooks.RotateSecret(hook.Id) // new secret, effective immediately
 client.Webhooks.Remove(hook.Id)
 ```
 
-Events: `email.sent` `email.delivered` `email.bounced` `email.complained`
-`email.opened` `email.clicked` `email.failed` `email.suppressed` `email.received`. The endpoint must be a public `http(s)` URL
+Events: `email.sent` `email.delivered` `email.delivery_delayed` `email.bounced` `email.complained`
+`email.opened` `email.clicked` `email.failed` `email.suppressed` `email.received`
+`contact.unsubscribed` `account.reputation_changed`. The endpoint must be a public `http(s)` URL
 returning `2xx` directly (redirects count as failures).
 
 ### Verifying signatures
