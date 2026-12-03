@@ -49,7 +49,8 @@ type ReputationNext struct {
 type Reputation struct {
 	// State is healthy, warning, limited (daily ceiling halved) or paused (suspended).
 	State string `json:"state"`
-	// Measured is false until at least 100 recipients have a delivery result.
+	// Measured is false until there is something to judge: a delivery result in the
+	// last 7 days, or 100 recipients over 30 days.
 	Measured  bool                `json:"measured"`
 	Bounce    ReputationBounce    `json:"bounce"`
 	Complaint ReputationComplaint `json:"complaint"`
