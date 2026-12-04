@@ -16,8 +16,10 @@ type SendEmailOptions struct {
 func (o SendEmailOptions) GetIdempotencyKey() string { return o.IdempotencyKey }
 
 // Attachment is a file attached to an email. Provide either Content (raw bytes,
-// base64-encoded on the wire) or Path (a public URL fetched at send time). Set
-// ContentId for an inline attachment referenced from HTML with <img src="cid:...">.
+// base64-encoded on the wire) or Path (a public URL fetched at send time; a
+// message's Path files must finish downloading within 15 seconds in total, or the
+// send is refused with a 422). Set ContentId for an inline attachment referenced
+// from HTML with <img src="cid:...">.
 type Attachment struct {
 	Content     []byte `json:"content,omitempty"`
 	Filename    string `json:"filename,omitempty"`
