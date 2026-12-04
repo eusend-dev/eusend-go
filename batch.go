@@ -22,7 +22,8 @@ type BatchEmailResponse struct {
 // BatchSendOptions carries per-call options for Batch.SendWithOptions.
 type BatchSendOptions struct {
 	// IdempotencyKey makes a batch safe to retry. It is applied per item by
-	// position, so a retry must keep the items in the same order.
+	// position, so a retry must keep the items in the same order. When empty (and
+	// Client.MaxRetries > 0) the SDK generates one per call, which covers its own retries.
 	IdempotencyKey string `json:"-"`
 }
 
@@ -60,9 +61,12 @@ func (s *BatchSvcImpl) SendWithOptions(ctx context.Context, params []*SendEmailR
 		payload[i] = item
 	}
 
-	var opts Options
+	opts := BatchSendOptions{}
 	if options != nil {
-		opts = options
+		opts = *options
+	}
+	if opts.IdempotencyKey == "" && s.client.MaxRetries > 0 {
+		opts.IdempotencyKey = newIdempotencyKey()
 	}
 	req, err := s.client.NewRequestWithOptions(ctx, http.MethodPost, "emails/batch", payload, opts)
 	if err != nil {

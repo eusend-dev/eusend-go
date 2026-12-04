@@ -201,8 +201,8 @@ func TestBatchSendWithOptionsSetsIdempotencyKey(t *testing.T) {
 	if _, err := c.Batch.Send(in); err != nil {
 		t.Fatalf("batch: %v", err)
 	}
-	if key != "" {
-		t.Fatalf("plain Send should not set a key: %q", key)
+	if key == "" || key == "digest-1" {
+		t.Fatalf("plain Send should generate its own key: %q", key)
 	}
 }
 

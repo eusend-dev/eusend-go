@@ -99,7 +99,9 @@ client.Emails.SendWithOptions(ctx, params, &eusend.SendEmailOptions{
 })
 ```
 
-Retrying with the same key never sends a duplicate and returns the original ID.
+Retrying with the same key never sends a duplicate and returns the original ID. Without
+one, `Send` generates a key per call, which keeps the SDK's own retries safe; pass yours
+when your code may retry too.
 `Batch.SendWithOptions` takes one too — see [Batch](#batch).
 
 ### Scheduled sends
@@ -460,6 +462,17 @@ Calling `Send` on a paused broadcast resumes it from where it stopped.
 
 ---
 
+## Retries
+
+Failed requests are retried up to twice by default. A `429 RATE_LIMITED` is retried after
+the `Retry-After` the API sends; a network failure or `5xx` is retried with backoff on reads
+and on sends (which carry an idempotency key). Other writes, `DAILY_LIMIT_EXCEEDED`,
+`MONTHLY_LIMIT_EXCEEDED`, and a `Retry-After` over 60 seconds come straight back to you. Waits honour the request's context.
+
+```go
+client.MaxRetries = 5 // 0 turns retries off
+```
+
 ## Error handling
 
 Every method returns `(result, error)`. Any non-2xx response, and any network
@@ -482,7 +495,7 @@ if err != nil {
 }
 ```
 
-On a `429`, `apiErr.RetryAfter`, `RateLimitReset`, and `RateLimitRemaining` are
+On a `429` that reaches you, `apiErr.RetryAfter`, `RateLimitReset`, and `RateLimitRemaining` are
 populated from the response headers.
 
 | Code constant              | Wire value               | Status              |

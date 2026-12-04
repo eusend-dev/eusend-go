@@ -8,7 +8,9 @@ import (
 // SendEmailOptions carries per-call options for Emails.SendWithOptions.
 type SendEmailOptions struct {
 	// IdempotencyKey makes a send safe to retry: retrying with the same key
-	// never sends a duplicate and returns the original email's ID.
+	// never sends a duplicate and returns the original email's ID. When empty (and
+	// Client.MaxRetries > 0) the SDK generates one per call, which covers its own
+	// retries; pass your own, such as an order ID, to also cover your process retrying.
 	IdempotencyKey string `json:"-"`
 }
 
@@ -172,9 +174,12 @@ func (s *EmailsSvcImpl) SendWithContext(ctx context.Context, params *SendEmailRe
 
 // SendWithOptions is Send with a context and per-call options (e.g. an idempotency key).
 func (s *EmailsSvcImpl) SendWithOptions(ctx context.Context, params *SendEmailRequest, options *SendEmailOptions) (*SendEmailResponse, error) {
-	var opts Options
+	opts := SendEmailOptions{}
 	if options != nil {
-		opts = options
+		opts = *options
+	}
+	if opts.IdempotencyKey == "" && s.client.MaxRetries > 0 {
+		opts.IdempotencyKey = newIdempotencyKey()
 	}
 	req, err := s.client.NewRequestWithOptions(ctx, http.MethodPost, "emails", params, opts)
 	if err != nil {
