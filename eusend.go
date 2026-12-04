@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	version     = "0.20.5"
+	version     = "0.20.6"
 	userAgent   = "eusend-go/" + version
 	contentType = "application/json"
 )
