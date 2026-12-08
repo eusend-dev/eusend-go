@@ -75,7 +75,8 @@ type Broadcast struct {
 	SentCount         int               `json:"sentCount"`
 	StartedAt         *string           `json:"startedAt"`
 	CompletedAt       *string           `json:"completedAt"`
-	// Stats is populated only by Broadcasts.Get.
+	// Stats is populated only by Broadcasts.Get: recipient counts keyed by email status,
+	// frozen at their final values once the emails reach the plan's log retention window.
 	Stats     map[string]int `json:"stats"`
 	CreatedAt string         `json:"createdAt"`
 	UpdatedAt string         `json:"updatedAt"`
