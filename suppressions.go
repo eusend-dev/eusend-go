@@ -70,7 +70,7 @@ type RemoveSuppressionResponse struct {
 // SuppressionsSvc is the /suppressions API — the addresses your organization will not
 // send to. Hard bounces and spam complaints are added automatically; these methods cover
 // the ones you manage yourself. Suppression applies to live sending only, so test-mode
-// keys can read the list but not modify it.
+// keys can neither read nor modify the list.
 type SuppressionsSvc interface {
 	List(options *ListSuppressionsOptions) (*ListSuppressionsResponse, error)
 	ListWithContext(ctx context.Context, options *ListSuppressionsOptions) (*ListSuppressionsResponse, error)

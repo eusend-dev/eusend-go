@@ -313,7 +313,7 @@ automatically; these methods cover the ones you manage yourself. A send to a sup
 address is skipped and recorded with status `suppressed`; if every recipient is
 suppressed the send fails with `ALL_SUPPRESSED`.
 
-Test-mode keys can read the list but not modify it.
+Test-mode keys can neither read nor modify the list.
 
 ```go
 // Everything suppressed for a hard bounce, or at one domain
