@@ -407,8 +407,10 @@ client.Webhooks.Remove(hook.Id)
 
 Events: `email.sent` `email.delivered` `email.delivery_delayed` `email.bounced` `email.complained`
 `email.opened` `email.clicked` `email.failed` `email.suppressed` `email.received`
-`contact.unsubscribed` `account.reputation_changed`. The endpoint must be a public `http(s)` URL
+`contact.unsubscribed` `account.reputation_changed`. The endpoint must be a public HTTPS URL without embedded credentials
 returning `2xx` directly (redirects count as failures).
+
+Test credentials see only the webhook origin and deliveries for test sends. Test sends ignore live suppressions.
 
 ### Verifying signatures
 
