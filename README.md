@@ -18,6 +18,10 @@ Requires Go 1.21+.
 
 ## Getting started
 
+Use a test key to simulate the examples with `example.com` recipients. For real
+delivery, use a live key, a verified sender and an inbox you control. Managing
+contacts and sending broadcasts require a full-access live key.
+
 ```go
 package main
 
@@ -29,7 +33,7 @@ import (
 )
 
 func main() {
-	client := eusend.NewClient("eu_live_...") // or NewClient("") to read EUSEND_API_KEY
+	client := eusend.NewClient("eu_test_...") // or NewClient("") to read EUSEND_API_KEY
 
 	sent, err := client.Emails.Send(&eusend.SendEmailRequest{
 		// From accepts a bare email or a display-name form: "Acme <you@yourdomain.com>"
@@ -99,10 +103,11 @@ client.Emails.SendWithOptions(ctx, params, &eusend.SendEmailOptions{
 })
 ```
 
-Retrying with the same key never sends a duplicate and returns the original ID. Without
-one, `Send` generates a key per call, which keeps the SDK's own retries safe; pass yours
-when your code may retry too.
-`Batch.SendWithOptions` takes one too — see [Batch](#batch).
+Pass your own stable idempotency key when your code might repeat a send.
+When retries are enabled and no key is supplied, the SDK generates one per
+call for its automatic retries. The original ID is returned only while the
+[email record exists](https://eusend.dev/docs/reference/plans#retention).
+After cleanup the same key can send again.
 
 ### Scheduled sends
 
@@ -127,10 +132,13 @@ supported on the batch endpoint). Results map positionally to the input: queued
 items carry `Id`, rejected items carry `Error` and `Code`.
 
 ```go
-res, _ := client.Batch.Send([]*eusend.SendEmailRequest{
+res, err := client.Batch.Send([]*eusend.SendEmailRequest{
 	{From: "you@yourdomain.com", To: []string{"alice@example.com"}, Subject: "Hi", Html: "<p>Hi</p>"},
 	{From: "you@yourdomain.com", To: []string{"bob@example.com"},   Subject: "Hi", Html: "<p>Hi</p>"},
 })
+if err != nil {
+	log.Fatal(err)
+}
 for _, r := range res.Data {
 	if r.Id != "" {
 		fmt.Println("queued", r.Id)
@@ -140,8 +148,10 @@ for _, r := range res.Data {
 }
 ```
 
-`SendWithOptions` makes a batch safe to retry. The key is applied per item by
-position, so a retry must send the items in the same order.
+Validation or quota checks can reject the entire batch. On success, inspect
+each item. Retry the full, unchanged array in the same order with the original
+key. Each item is keyed by position, so use a new key if submitting only
+confirmed failures. See [batch retries](https://eusend.dev/docs/emails/batch#idempotency).
 
 ```go
 client.Batch.SendWithOptions(ctx, emails, &eusend.BatchSendOptions{
@@ -277,7 +287,7 @@ client.Audiences.RemoveContact(audience.Id, contact.Id)
 client.Audiences.List()
 client.Audiences.Get(audience.Id) // includes ContactCount
 client.Audiences.Update(audience.Id, &eusend.UpdateAudienceRequest{Name: "Product updates"})
-client.Audiences.Remove(audience.Id)
+// After the broadcast examples, clean up with client.Audiences.Remove(audience.Id)
 ```
 
 ### Contact properties
@@ -450,15 +460,23 @@ bc, _ := client.Broadcasts.Create(&eusend.CreateBroadcastRequest{
 	Html:       "<p>Hi {{first_name}}, your monthly update is here...</p>",
 })
 
-client.Broadcasts.Send(bc.Id, nil)                                          // send now
-client.Broadcasts.Send(bc.Id, &eusend.SendBroadcastRequest{ScheduledAt: "2026-06-01T09:00:00Z"}) // or schedule
-client.Broadcasts.Cancel(bc.Id)
-
 client.Broadcasts.List()
 client.Broadcasts.Get(bc.Id) // includes delivery stats
 client.Broadcasts.Update(bc.Id, &eusend.UpdateBroadcastRequest{Subject: eusend.String("Updated")})
-client.Broadcasts.Remove(bc.Id)
 ```
+
+To schedule this draft one hour ahead, calculate a fresh UTC timestamp.
+A past time can send immediately.
+
+```go
+// Import "time" from the standard library.
+later := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+client.Broadcasts.Send(bc.Id, &eusend.SendBroadcastRequest{ScheduledAt: later})
+```
+
+For immediate delivery, use `client.Broadcasts.Send(bc.Id, nil)` instead. To stop a scheduled send,
+use `client.Broadcasts.Cancel(bc.Id)`. Delete a draft or cancelled broadcast with
+`client.Broadcasts.Remove(bc.Id)`.
 
 Calling `Send` on a paused broadcast resumes it from where it stopped.
 
@@ -512,7 +530,7 @@ populated from the response headers.
 | `CodeMonthlyLimitExceeded` | `MONTHLY_LIMIT_EXCEEDED` | 429                 |
 | `CodeDailyLimitExceeded`   | `DAILY_LIMIT_EXCEEDED`   | 429                 |
 | `CodePlanLimitExceeded`    | `PLAN_LIMIT_EXCEEDED`    | 403                 |
-| `CodeDomainNotVerified`    | `DOMAIN_NOT_VERIFIED`    | 403                 |
+| `CodeDomainNotVerified`    | `DOMAIN_NOT_VERIFIED`    | 403 or 409          |
 | `CodeSendingSuspended`     | `SENDING_SUSPENDED`      | 403                 |
 | `CodeListSendHeld`         | `LIST_SEND_HELD`         | 403                 |
 | `CodeBroadcastHeld`        | `BROADCAST_HELD`         | 403                 |

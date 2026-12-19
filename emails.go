@@ -7,10 +7,9 @@ import (
 
 // SendEmailOptions carries per-call options for Emails.SendWithOptions.
 type SendEmailOptions struct {
-	// IdempotencyKey makes a send safe to retry: retrying with the same key
-	// never sends a duplicate and returns the original email's ID. When empty (and
-	// Client.MaxRetries > 0) the SDK generates one per call, which covers its own
-	// retries; pass your own, such as an order ID, to also cover your process retrying.
+	// IdempotencyKey returns the original ID on retry while the email log exists.
+	// After cleanup the same key can send again. With Client.MaxRetries > 0 the
+	// SDK supplies a key per call by default. Pass your own for retries across calls.
 	IdempotencyKey string `json:"-"`
 }
 

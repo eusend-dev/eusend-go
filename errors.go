@@ -65,8 +65,8 @@ func handleError(resp *http.Response) error {
 	return apiErr
 }
 
-// Error codes returned by the API. CodeApplicationError is SDK-only and signals
-// that the request never reached the server (network failure, DNS, timeout).
+// Error codes returned by the API. CodeApplicationError is SDK-only.
+// A network failure can leave the outcome of a send unknown.
 // CodeRecipientDomainUndeliverable means a recipient's domain publishes no mail
 // exchanger, so the message could never be delivered — usually a typo.
 const (

@@ -21,9 +21,9 @@ type BatchEmailResponse struct {
 
 // BatchSendOptions carries per-call options for Batch.SendWithOptions.
 type BatchSendOptions struct {
-	// IdempotencyKey makes a batch safe to retry. It is applied per item by
-	// position, so a retry must keep the items in the same order. When empty (and
-	// Client.MaxRetries > 0) the SDK generates one per call, which covers its own retries.
+	// IdempotencyKey applies by item position while the email records exist.
+	// Retry the full unchanged array in order. A subset of confirmed failures
+	// needs a new key. With Client.MaxRetries > 0 the SDK supplies one by default.
 	IdempotencyKey string `json:"-"`
 }
 
