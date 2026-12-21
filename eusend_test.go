@@ -360,3 +360,44 @@ func TestEnableInboundSendsSubdomain(t *testing.T) {
 		t.Fatalf("enable: %+v %v", res, err)
 	}
 }
+
+func TestWebhookRedeliverPaths(t *testing.T) {
+	var method, rawPath string
+	var body map[string]any
+	c, srv := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		method, rawPath = r.Method, r.URL.EscapedPath()
+		body = nil
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		w.WriteHeader(http.StatusAccepted)
+		if strings.HasSuffix(rawPath, "/deliveries/redeliver") {
+			_, _ = w.Write([]byte(`{"queued":3,"remaining":1}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":"del_1"}`))
+	})
+	defer srv.Close()
+
+	one, err := c.Webhooks.Redeliver("wh_1", "del_1")
+	if err != nil {
+		t.Fatalf("redeliver: %v", err)
+	}
+	if method != http.MethodPost || rawPath != "/webhooks/wh_1/deliveries/del_1/redeliver" || one.Id != "del_1" {
+		t.Fatalf("redeliver wrong: %s %s %+v", method, rawPath, one)
+	}
+
+	if _, err := c.Webhooks.Redeliver("wh_1", "../../api-keys"); err != nil {
+		t.Fatalf("redeliver escaped: %v", err)
+	}
+	if rawPath != "/webhooks/wh_1/deliveries/..%2F..%2Fapi-keys/redeliver" {
+		t.Fatalf("delivery id not escaped: %s", rawPath)
+	}
+
+	failed, err := c.Webhooks.RedeliverFailed("wh_1", &RedeliverFailedWebhookDeliveriesRequest{Since: "2026-12-19T08:00:00Z"})
+	if err != nil {
+		t.Fatalf("redeliver failed: %v", err)
+	}
+	if rawPath != "/webhooks/wh_1/deliveries/redeliver" || body["since"] != "2026-12-19T08:00:00Z" || failed.Queued != 3 || failed.Remaining != 1 {
+		t.Fatalf("redeliver failed wrong: %s %v %+v", rawPath, body, failed)
+	}
+}

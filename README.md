@@ -413,6 +413,14 @@ client.Webhooks.Update(hook.Id, &eusend.UpdateWebhookRequest{Events: []string{"e
 client.Webhooks.GetSecret(hook.Id)    // current signing secret
 client.Webhooks.RotateSecret(hook.Id) // new secret, effective immediately
 client.Webhooks.Remove(hook.Id)
+
+// Send events again after an outage. A redelivery keeps its webhook-id, so a handler
+// that deduplicates on it processes each event once. Needs a live full-access key.
+client.Webhooks.Redeliver(hook.Id, deliveryId) // one failed or delivered delivery
+res, _ := client.Webhooks.RedeliverFailed(hook.Id, &eusend.RedeliverFailedWebhookDeliveriesRequest{
+	Since: "2026-12-19T08:00:00Z", // every failed delivery since, 1,000 per call
+})
+fmt.Println(res.Queued, res.Remaining) // call again while Remaining > 0
 ```
 
 Events: `email.sent` `email.delivered` `email.delivery_delayed` `email.bounced` `email.complained`

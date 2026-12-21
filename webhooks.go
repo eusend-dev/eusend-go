@@ -3,6 +3,7 @@ package eusend
 import (
 	"context"
 	"net/http"
+	"net/url"
 )
 
 // CreateWebhookRequest is the request object for Webhooks.Create. Events are
@@ -58,6 +59,26 @@ type WebhookSecretResponse struct {
 	Secret string `json:"secret"`
 }
 
+// WebhookRedeliveryResponse is returned by Webhooks.Redeliver.
+type WebhookRedeliveryResponse struct {
+	// Id of the delivery, unchanged: the redelivery repeats the original webhook-id header.
+	Id string `json:"id"`
+}
+
+// RedeliverFailedWebhookDeliveriesRequest selects the failed deliveries to send again.
+type RedeliverFailedWebhookDeliveriesRequest struct {
+	// Since is an RFC 3339 time. Failed deliveries created at or after it are queued.
+	Since string `json:"since"`
+}
+
+// RedeliverFailedWebhookDeliveriesResponse is returned by Webhooks.RedeliverFailed.
+type RedeliverFailedWebhookDeliveriesResponse struct {
+	// Queued is how many deliveries this call queued, at most 1,000, oldest first.
+	Queued int `json:"queued"`
+	// Remaining is how many failed deliveries in the range are still waiting.
+	Remaining int `json:"remaining"`
+}
+
 // WebhookTestResponse is returned by Webhooks.Test.
 type WebhookTestResponse struct {
 	// Id of the test delivery, as it appears in the webhook's deliveries.
@@ -80,6 +101,10 @@ type WebhooksSvc interface {
 	GetSecretWithContext(ctx context.Context, webhookId string) (*WebhookSecretResponse, error)
 	RotateSecret(webhookId string) (*Webhook, error)
 	RotateSecretWithContext(ctx context.Context, webhookId string) (*Webhook, error)
+	Redeliver(webhookId, deliveryId string) (*WebhookRedeliveryResponse, error)
+	RedeliverWithContext(ctx context.Context, webhookId, deliveryId string) (*WebhookRedeliveryResponse, error)
+	RedeliverFailed(webhookId string, params *RedeliverFailedWebhookDeliveriesRequest) (*RedeliverFailedWebhookDeliveriesResponse, error)
+	RedeliverFailedWithContext(ctx context.Context, webhookId string, params *RedeliverFailedWebhookDeliveriesRequest) (*RedeliverFailedWebhookDeliveriesResponse, error)
 	Remove(webhookId string) (*GenericResponse, error)
 	RemoveWithContext(ctx context.Context, webhookId string) (*GenericResponse, error)
 }
@@ -214,6 +239,46 @@ func (s *WebhooksSvcImpl) RemoveWithContext(ctx context.Context, webhookId strin
 		return nil, ErrFailedToCreateRequest
 	}
 	resp := new(GenericResponse)
+	if _, err := s.client.Perform(req, resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+// Redeliver sends a failed or delivered delivery to the endpoint again, attempted once.
+// It keeps its webhook-id, so a handler that deduplicates on it processes the event once.
+// Returns a CONFLICT error while the endpoint is disabled or the delivery is in flight.
+func (s *WebhooksSvcImpl) Redeliver(webhookId, deliveryId string) (*WebhookRedeliveryResponse, error) {
+	return s.RedeliverWithContext(context.Background(), webhookId, deliveryId)
+}
+
+func (s *WebhooksSvcImpl) RedeliverWithContext(ctx context.Context, webhookId, deliveryId string) (*WebhookRedeliveryResponse, error) {
+	path := "webhooks/" + url.PathEscape(webhookId) + "/deliveries/" + url.PathEscape(deliveryId) + "/redeliver"
+	req, err := s.client.NewRequest(ctx, http.MethodPost, path, nil)
+	if err != nil {
+		return nil, ErrFailedToCreateRequest
+	}
+	resp := new(WebhookRedeliveryResponse)
+	if _, err := s.client.Perform(req, resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+// RedeliverFailed queues every failed delivery since params.Since again, oldest first, up to
+// 1,000 per call. Call again while Remaining is above zero. Test events and event types the
+// endpoint no longer subscribes to are skipped.
+func (s *WebhooksSvcImpl) RedeliverFailed(webhookId string, params *RedeliverFailedWebhookDeliveriesRequest) (*RedeliverFailedWebhookDeliveriesResponse, error) {
+	return s.RedeliverFailedWithContext(context.Background(), webhookId, params)
+}
+
+func (s *WebhooksSvcImpl) RedeliverFailedWithContext(ctx context.Context, webhookId string, params *RedeliverFailedWebhookDeliveriesRequest) (*RedeliverFailedWebhookDeliveriesResponse, error) {
+	path := "webhooks/" + url.PathEscape(webhookId) + "/deliveries/redeliver"
+	req, err := s.client.NewRequest(ctx, http.MethodPost, path, params)
+	if err != nil {
+		return nil, ErrFailedToCreateRequest
+	}
+	resp := new(RedeliverFailedWebhookDeliveriesResponse)
 	if _, err := s.client.Perform(req, resp); err != nil {
 		return nil, err
 	}
