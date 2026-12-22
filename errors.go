@@ -86,7 +86,6 @@ const (
 	CodeAccountRestricted            = "ACCOUNT_RESTRICTED"
 	CodeWorkspaceInactive            = "WORKSPACE_INACTIVE"
 	CodeSenderNotPermitted           = "SENDER_NOT_PERMITTED"
-	CodeListSendHeld                 = "LIST_SEND_HELD"
 	CodeBroadcastHeld                = "BROADCAST_HELD"
 	CodeAllSuppressed                = "ALL_SUPPRESSED"
 	CodeRecipientDomainUndeliverable = "RECIPIENT_DOMAIN_UNDELIVERABLE"
