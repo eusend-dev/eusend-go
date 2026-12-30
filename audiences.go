@@ -80,7 +80,7 @@ type CreateContactRequest struct {
 	//
 	// Keys are lowercase letters, digits and underscores, starting with a letter (at
 	// most 40 characters, 20 properties per contact). "email", "name", "first_name",
-	// "last_name" and "full_name" are built in and cannot be used.
+	// "last_name", "full_name" and "unsubscribe_url" are built in and cannot be used.
 	//
 	// CreateContact REPLACES the contact's properties with these; BatchCreateContacts
 	// MERGES them, so an import carrying only "plan" will not drop a "company" an

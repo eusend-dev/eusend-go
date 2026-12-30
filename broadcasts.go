@@ -12,10 +12,12 @@ type CreateBroadcastRequest struct {
 	AudienceId string `json:"audience_id"`
 	// TopicId narrows the audience to the contacts subscribed to that topic. Empty sends
 	// to the whole audience.
-	TopicId           string            `json:"topic_id,omitempty"`
-	From              string            `json:"from"`
-	ReplyTo           string            `json:"reply_to,omitempty"`
-	Subject           string            `json:"subject"`
+	TopicId string `json:"topic_id,omitempty"`
+	From    string `json:"from"`
+	ReplyTo string `json:"reply_to,omitempty"`
+	Subject string `json:"subject"`
+	// Html is the body. A link to {{unsubscribe_url}} replaces the unsubscribe footer that
+	// is otherwise added.
 	Html              string            `json:"html,omitempty"`
 	TemplateId        string            `json:"template_id,omitempty"`
 	TemplateVariables map[string]string `json:"template_variables,omitempty"`
@@ -31,10 +33,12 @@ type UpdateBroadcastRequest struct {
 	AudienceId *string `json:"audience_id,omitempty"`
 	// TopicId is nullable rather than omitempty-only: sending an explicit null clears the
 	// topic and widens the send back to the whole audience.
-	TopicId           *string           `json:"topic_id,omitempty"`
-	From              *string           `json:"from,omitempty"`
-	ReplyTo           *string           `json:"reply_to,omitempty"`
-	Subject           *string           `json:"subject,omitempty"`
+	TopicId *string `json:"topic_id,omitempty"`
+	From    *string `json:"from,omitempty"`
+	ReplyTo *string `json:"reply_to,omitempty"`
+	Subject *string `json:"subject,omitempty"`
+	// Html is the body. A link to {{unsubscribe_url}} replaces the unsubscribe footer that
+	// is otherwise added.
 	Html              *string           `json:"html,omitempty"`
 	TemplateId        *string           `json:"template_id,omitempty"`
 	TemplateVariables map[string]string `json:"template_variables,omitempty"`

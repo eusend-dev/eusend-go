@@ -24,8 +24,8 @@ type ContactProperty struct {
 // CreateContactPropertyRequest is the request object for ContactProperties.Create.
 type CreateContactPropertyRequest struct {
 	// Key is lowercase letters, digits and underscores, starting with a letter; at most
-	// 40 characters. "email", "name", "first_name", "last_name" and "full_name" are
-	// built in and cannot be declared.
+	// 40 characters. "email", "name", "first_name", "last_name", "full_name" and
+	// "unsubscribe_url" are built in and cannot be declared.
 	Key string `json:"key"`
 	// Type is "string" (the default when empty) or "number".
 	Type string `json:"type,omitempty"`
